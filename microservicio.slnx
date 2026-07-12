@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Api.Facturacion/Api.Facturacion.csproj" />
+  <Project Path="Api.Ordenes/Api.Ordenes.csproj" />
+</Solution>
