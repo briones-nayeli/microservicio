@@ -6,4 +6,6 @@ public class Producto
     public required string Nombre { get; set; }
     public int Cantidad { get; set; }
     public string Estado { get; set; } = "Pendiente";
+    public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
+    public DateTime? FechaModificacion { get; set; }
 }

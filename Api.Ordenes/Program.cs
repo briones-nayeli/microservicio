@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Api.Ordenes.Data;
+using Api.Ordenes.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,12 @@ builder.Services.AddFastEndpoints();
 
 // Register Npgsql DbContext using the connection string configured by Aspire (resource name: bdodenes)
 builder.AddNpgsqlDbContext<OrdersDbContext>("bdodenes");
+
+// Register Azure Service Bus client using the connection configured by Aspire (resource name: messaging)
+builder.AddAzureServiceBusClient("messaging");
+
+// Register the background worker to consume processed product confirmations
+builder.Services.AddHostedService<ProcessedProductConsumer>();
 
 var app = builder.Build();
 

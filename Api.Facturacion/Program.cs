@@ -1,8 +1,20 @@
+using Api.Facturacion.Data;
+using Api.Facturacion.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Register Npgsql DbContext using the connection string configured by Aspire (resource name: bdfacturaciones)
+builder.AddNpgsqlDbContext<BillingDbContext>("bdfacturaciones");
+
+// Register Azure Service Bus client using the connection configured by Aspire (resource name: messaging)
+builder.AddAzureServiceBusClient("messaging");
+
+// Register the background worker to consume messages
+builder.Services.AddHostedService<ProductMessageConsumer>();
 
 var app = builder.Build();
 
@@ -13,6 +25,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Automatically create database and tables if they don't exist
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<BillingDbContext>();
+    await context.Database.EnsureCreatedAsync();
+}
 
 var summaries = new[]
 {

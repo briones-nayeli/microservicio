@@ -1,6 +1,8 @@
 using FastEndpoints;
 using Api.Ordenes.Data;
 using Api.Ordenes.Entities;
+using Azure.Messaging.ServiceBus;
+using System.Text.Json;
 
 namespace Api.Ordenes.Endpoints;
 
@@ -21,10 +23,12 @@ public class CrearProductoResponse
 public class CrearProductoEndpoint : Endpoint<CrearProductoRequest, CrearProductoResponse>
 {
     private readonly OrdersDbContext _dbContext;
+    private readonly ServiceBusClient _serviceBusClient;
 
-    public CrearProductoEndpoint(OrdersDbContext dbContext)
+    public CrearProductoEndpoint(OrdersDbContext dbContext, ServiceBusClient serviceBusClient)
     {
         _dbContext = dbContext;
+        _serviceBusClient = serviceBusClient;
     }
 
     public override void Configure()
@@ -56,6 +60,18 @@ public class CrearProductoEndpoint : Endpoint<CrearProductoRequest, CrearProduct
 
         _dbContext.Productos.Add(producto);
         await _dbContext.SaveChangesAsync(ct);
+
+        // Enviar mensaje a la cola de Service Bus
+        var sender = _serviceBusClient.CreateSender("productos-registrados");
+        var messageBody = JsonSerializer.Serialize(new
+        {
+            Id = producto.Id,
+            NombreProducto = producto.Nombre,
+            Cantidad = producto.Cantidad,
+            Estado = producto.Estado
+        });
+        
+        await sender.SendMessageAsync(new ServiceBusMessage(messageBody), ct);
 
         var response = new CrearProductoResponse
         {
