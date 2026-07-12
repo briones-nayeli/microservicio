@@ -1,8 +1,17 @@
+using FastEndpoints;
+using Api.Ordenes.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Register FastEndpoints services
+builder.Services.AddFastEndpoints();
+
+// Register Npgsql DbContext using the connection string configured by Aspire (resource name: bdodenes)
+builder.AddNpgsqlDbContext<OrdersDbContext>("bdodenes");
 
 var app = builder.Build();
 
@@ -13,6 +22,17 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Use FastEndpoints middleware
+app.UseFastEndpoints();
+
+// Automatically create database and tables if they don't exist
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<OrdersDbContext>();
+    await context.Database.EnsureDeletedAsync();
+    await context.Database.EnsureCreatedAsync();
+}
 
 var summaries = new[]
 {
