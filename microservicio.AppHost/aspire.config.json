@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "microservicio.AppHost.csproj"
+  }
+}
